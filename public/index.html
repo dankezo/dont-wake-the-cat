@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Don't Wake the Cat</title>
+<style>
+  body{margin:0;background:#0b0620;color:#f2efff;font-family:'Segoe UI',Verdana,sans-serif;text-align:center}
+  h1{margin:14px 0 2px;font-size:34px;background:linear-gradient(90deg,#ff6ec7,#b388ff,#4dd8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:#b9a8ff;margin:0 0 10px}
+  canvas{image-rendering:pixelated;border:3px solid #7b2ff7;border-radius:14px;max-width:96vw;height:auto;background:#160a38}
+  #hud{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:10px;font-family:'Courier New',monospace;font-size:17px}
+  #hud b{color:#4dd8ff}
+  button{background:#241047;color:#f2efff;border:2px solid #ff6ec7;border-radius:999px;padding:9px 18px;font-size:16px;cursor:pointer;margin:4px}
+  button:hover{background:#3a1a6e}
+  button:disabled{opacity:.45;cursor:default}
+  #consent{max-width:640px;margin:26px auto;background:#160a38;border:2px solid #4dd8ff;border-radius:16px;padding:22px;text-align:left;line-height:1.55}
+  #consent h2{margin-top:0;color:#4dd8ff}
+  .hidden{display:none}
+  #msg{font-size:20px;min-height:28px;color:#ffd166;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>Don't Wake the Cat</h1>
+<p class="sub">Steal the fish. Your breathing is the controller.</p>
+
+<div id="consent">
+  <h2>Before the camera turns on</h2>
+  <p>In <b>live mode</b>, the Presage SmartSpectra SDK uses your local camera to estimate
+  breathing rate and pulse rate on this machine. Those two numbers drive the game.</p>
+  <ul>
+    <li>No video or frames are stored, uploaded, or shown anywhere.</li>
+    <li>SDK telemetry is disabled in this app.</li>
+    <li>Only breathing rate, pulse rate, and a confidence score reach this page.</li>
+    <li>This is a game, not a medical device. It makes no health claims.</li>
+  </ul>
+  <p>No camera or no API key? <b>Simulation mode</b> plays the full game with synthetic signals.</p>
+  <button id="btn-sim">Play in simulation mode</button>
+  <button id="btn-live">I consent - use my camera (live)</button>
+  <p id="consent-err" style="color:#ff8fa3"></p>
+</div>
+
+<div id="game" class="hidden">
+  <canvas id="cv" width="960" height="540"></canvas>
+  <div id="msg"></div>
+  <div id="hud">
+    <span>mode <b id="h-mode">simulation</b></span>
+    <span>breathing <b id="h-breath">-</b>/min</span>
+    <span>pulse <b id="h-pulse">-</b> bpm</span>
+    <span>confidence <b id="h-conf">-</b>%</span>
+    <span>level <b id="h-level">1</b></span>
+    <span>fish <b id="h-fish">0</b></span>
+  </div>
+  <div id="sim-controls">
+    <button id="btn-calm">Breathe calm (sim)</button>
+    <button id="btn-restless">Breathe fast (sim)</button>
+  </div>
+  <button id="btn-restart">Restart</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+let signal = { breathingRate: 12, pulseRate: 68, confidence: 90, source: 'simulation' };
+let stealth = 0, stir = 0, wakes = 0, level = 1, fish = 0, over = false, won = false, t = 0;
+let lastTs = performance.now();
+
+function reset(full) {
+  stealth = 0; stir = 0; over = false; won = false;
+  if (full) { wakes = 0; level = 1; fish = 0; }
+  $('msg').textContent = '';
+}
+function levelParams() {
+  // higher level: cat hears better (lower threshold), stealth fills slower
+  return { calmMax: Math.max(13, 17 - level), fillRate: Math.max(4.5, 9 - level * 0.9) };
+}
+function step(now) {
+  const dt = Math.min(0.05, (now - lastTs) / 1000); lastTs = now; t += dt;
+  if (!over && !won) {
+    const { calmMax, fillRate } = levelParams();
+    const b = signal.breathingRate ?? 12, p = signal.pulseRate ?? 68;
+    const calm = b <= calmMax && p <= 92;
+    if (calm) {
+      stealth = Math.min(100, stealth + fillRate * dt);
+      stir = Math.max(0, stir - 26 * dt);
+    } else {
+      stealth = Math.max(0, stealth - 7 * dt);
+      stir += (b > calmMax + 5 || p > 104 ? 46 : 28) * dt;
+      if (stir >= 100) {
+        wakes++; stir = 0; stealth = Math.max(0, stealth - 35);
+        $('msg').textContent = wakes >= 3 ? 'The cat woke up. Game over.' : `Ear twitch! The cat stirred (${wakes}/3)`;
+        if (wakes >= 3) over = true;
+      }
+    }
+    if (stealth >= 100) {
+      fish++; level++; stealth = 0; stir = 0;
+      $('msg').textContent = `Fish stolen! Level ${level} - the cat sleeps lighter now.`;
+      if (level > 5) { won = true; $('msg').textContent = 'You emptied the fish bowl. Legend.'; }
+    }
+  }
+  draw();
+  requestAnimationFrame(step);
+}
+function px(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
+function draw() {
+  // room
+  px(0, 0, 960, 540, '#160a38');
+  px(0, 430, 960, 110, '#241047');
+  for (let i = 0; i < 40; i++) px((i * 137) % 960, (i * 71) % 300, 4, 4, '#cfe8ff');
+  // moon window
+  px(770, 40, 140, 150, '#0a1030'); ctx.strokeStyle = '#4dd8ff'; ctx.lineWidth = 4; ctx.strokeRect(770, 40, 140, 150);
+  ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(868, 84, 24, 0, 7); ctx.fill();
+  ctx.fillStyle = '#0a1030'; ctx.beginPath(); ctx.arc(858, 76, 20, 0, 7); ctx.fill();
+  // rug (contribution graph)
+  const greens = ['#14532d', '#166534', '#22c55e', '#4ade80'];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 24; c++)
+    if ((c * 7 + r * 13) % 5) px(120 + c * 30, 452 + r * 22, 24, 15, greens[(c + r) % 4]);
+  // fish bowl
+  const bowlX = 120 + stealth * 5.6; // bowl slides toward you as stealth fills
+  px(bowlX, 392, 92, 14, '#4dd8ff'); px(bowlX + 10, 406, 72, 26, '#1b6f9e');
+  // fish in bowl
+  const fx = bowlX + 26 + Math.sin(t * 3) * 8;
+  px(fx, 376, 40, 18, '#ffd166'); px(fx + 38, 372, 14, 26, '#ff9f43'); px(fx + 8, 382, 6, 6, '#14141f');
+  // cat (pixel blocks), breathing body, ear twitch with stir
+  const cx = 560, cy = 300, breathe = Math.sin(t * 1.6) * 5;
+  const twitch = stir > 55 ? Math.sin(t * 40) * 6 : 0;
+  px(cx - 150, cy + 60, 300, 78, '#14141f');                       // body
+  px(cx - 150, cy + 52 + breathe * 0.4, 300, 16, '#1e1e2e');      // back rises
+  px(cx + 96, cy - 6, 118, 104, '#14141f');                        // head
+  px(cx + 104, cy - 52 + twitch, 30, 52, '#14141f');              // ear L
+  px(cx + 172, cy - 52 - twitch, 30, 52, '#14141f');              // ear R
+  px(cx + 112, cy - 40 + twitch, 14, 30, '#ff6ec7');
+  px(cx + 180, cy - 40 - twitch, 14, 30, '#ff6ec7');
+  if (over) { // eyes open
+    px(cx + 122, cy + 34, 22, 26, '#ffd166'); px(cx + 172, cy + 34, 22, 26, '#ffd166');
+    px(cx + 130, cy + 38, 6, 18, '#14141f'); px(cx + 180, cy + 38, 6, 18, '#14141f');
+  } else {    // closed eyes
+    px(cx + 118, cy + 46, 30, 6, '#8f9bb3'); px(cx + 168, cy + 46, 30, 6, '#8f9bb3');
+  }
+  px(cx + 150, cy + 66, 16, 10, '#ff6ec7');                        // nose
+  // tail sway, faster when stirring
+  const sway = Math.sin(t * (2 + stir / 18)) * (10 + stir / 4);
+  px(cx - 196, cy + 96 + sway * 0.3, 52, 26, '#14141f');
+  px(cx - 224, cy + 62 + sway, 34, 44, '#14141f');
+  px(cx - 224, cy + 62 + sway, 34, 12, '#ff6ec7');
+  // paws
+  px(cx + 60, cy + 128, 64, 22, '#14141f'); px(cx - 40, cy + 128, 64, 22, '#14141f');
+  // Zzz, shrink as stir rises
+  ctx.fillStyle = '#9d8cff'; ctx.font = 'bold 34px Courier New';
+  const zSize = Math.max(0, 1 - stir / 100);
+  if (zSize > 0.15 && !over) {
+    ctx.globalAlpha = zSize;
+    ctx.fillText('z', cx + 226, cy - 30 - Math.sin(t * 2) * 6);
+    ctx.font = 'bold 48px Courier New';
+    ctx.fillText('Z', cx + 258, cy - 74 - Math.sin(t * 2 + 1) * 8);
+    ctx.globalAlpha = 1;
+  }
+  // stealth bar
+  px(180, 40, 600, 26, '#12082e'); ctx.strokeStyle = '#42d392'; ctx.lineWidth = 3; ctx.strokeRect(180, 40, 600, 26);
+  px(183, 43, 594 * stealth / 100, 20, '#42d392');
+  ctx.fillStyle = '#f2efff'; ctx.font = 'bold 17px Courier New'; ctx.fillText('STEALTH', 186, 32);
+  // stir bar
+  px(180, 84, 600, 16, '#12082e'); ctx.strokeStyle = '#ff4655'; ctx.strokeRect(180, 84, 600, 16);
+  px(183, 87, 594 * stir / 100, 10, stir > 70 ? '#ff4655' : '#ffd166');
+  ctx.fillStyle = '#f2efff'; ctx.fillText('CAT STIRRING', 186, 78);
+  // wakes
+  ctx.font = 'bold 22px Courier New'; ctx.fillStyle = '#ff6ec7';
+  ctx.fillText('wakes ' + '●'.repeat(wakes) + '○'.repeat(3 - wakes), 180, 140);
+  if (over || won) {
+    ctx.fillStyle = 'rgba(11,6,32,.72)'; ctx.fillRect(0, 0, 960, 540);
+    ctx.fillStyle = '#ffd166'; ctx.font = 'bold 54px Verdana'; ctx.textAlign = 'center';
+    ctx.fillText(over ? 'THE CAT WOKE UP' : 'FISH BOWL EMPTIED', 480, 262);
+    ctx.font = '24px Verdana'; ctx.fillStyle = '#f2efff';
+    ctx.fillText(`fish stolen: ${fish} - press Restart`, 480, 308); ctx.textAlign = 'left';
+  }
+  $('h-breath').textContent = signal.breathingRate ?? '-';
+  $('h-pulse').textContent = signal.pulseRate ?? '-';
+  $('h-conf').textContent = signal.confidence ?? '-';
+  $('h-level').textContent = Math.min(level, 5);
+  $('h-fish').textContent = fish;
+}
+
+// SSE signals
+const es = new EventSource('/api/events');
+es.onmessage = (e) => {
+  const d = JSON.parse(e.data);
+  if (d.type === 'signal') signal = d;
+  if (d.type === 'mode' || d.type === 'hello') {
+    $('h-mode').textContent = d.mode + (d.mode === 'simulation' ? ' (' + d.simProfile + ')' : '');
+    $('sim-controls').style.display = d.mode === 'simulation' ? '' : 'none';
+  }
+  if (d.type === 'validation' && d.hint) $('msg').textContent = d.hint;
+  if (d.type === 'error') $('msg').textContent = 'SDK error: ' + d.message;
+};
+async function post(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || r.status);
+  return d;
+}
+function enterGame() { $('consent').classList.add('hidden'); $('game').classList.remove('hidden'); reset(true); requestAnimationFrame(step); }
+$('btn-sim').onclick = async () => { await post('/api/mode', { mode: 'simulation' }); enterGame(); };
+$('btn-live').onclick = async () => {
+  try { await post('/api/mode', { mode: 'live' }); enterGame(); }
+  catch (e) { $('consent-err').textContent = 'Live mode failed: ' + e.message + ' - simulation mode still works.'; }
+};
+$('btn-calm').onclick = () => post('/api/sim-profile', { profile: 'calm' });
+$('btn-restless').onclick = () => post('/api/sim-profile', { profile: 'restless' });
+$('btn-restart').onclick = () => reset(true);
+draw();
+</script>
+</body>
+</html>
