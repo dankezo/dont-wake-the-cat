@@ -1,81 +1,41 @@
 ---
-title: "Don't Wake the Cat: a stealth game controlled by your breathing"
+title: "Don't Wake the Cat — a stealth game you play by breathing"
 published: false
-tags: presagechallenge, gamedev, javascript, webdev
+tags: devchallenge, presagechallenge, gamedev, javascript
 ---
 
 *This is a submission for the [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges/presage-2026-12-09).*
 
-## What it does
+## What I Built
 
-A black cat is asleep next to a fish bowl, and you are the thief. There is no
-keyboard control and no mouse control: **your breathing is the controller.**
+The first warning is a twitch of the cat's ears. The next is a flick of its tail. If you want that goldfish, keep the room quiet.
 
-Breathe slow and steady and the stealth bar fills while the fish bowl slides
-toward you. Breathe fast, or let your pulse spike, and the cat stirs - ears
-twitch, tail lashes, the Zzz shrink. Stir it three times and it wakes up,
-eyes open, game over. Every stolen fish raises the level: the cat sleeps
-lighter, so the calm threshold drops and stealth fills slower.
-
-It is a real cause-and-effect loop, not a dashboard with numbers glued on:
-the live breathing and pulse signals from the SmartSpectra SDK are the only
-input the game accepts.
-
-Code: https://github.com/dankezo/dont-wake-the-cat (public repo, setup in README)
-
-## How it works
-
-A small zero-dependency Node server runs `@smartspectra/node-sdk` locally:
-
-```
-camera -> SmartSpectra SDK (Node, local)
-       -> breathing.rate / cardio.pulseRate / confidence
-       -> Server-Sent Events
-       -> canvas pixel game (stealth vs stir)
-```
-
-- The SDK is created with `breathingMetrics` + `cardioMetrics` and
-  `enableTelemetry: false`. Each `metrics` event is decoded and the latest
-  breathing rate, pulse rate, and confidence are pushed to the page over SSE.
-- Game rule: breathing at or below the level threshold (17/min at level 1,
-  down to 13/min at level 5) with pulse at or below 92 bpm fills stealth.
-  Faster breathing or a pulse spike fills the stir meter instead, faster the
-  further you are over the line.
-- **Simulation mode** runs the identical game with synthetic signals and
-  calm/fast breathing buttons, so judges can test the full loop without a
-  camera or API key. Live mode is one env var and one consent click away.
-- The cat is drawn with plain canvas rectangles - pixel sprite, breathing
-  body, ear twitches driven by the stir meter, tail that lashes harder the
-  closer you are to waking it.
+In live play, my hands have nothing to do. Two camera-derived inputs move a fishbowl across the counter and decide whether a sleeping cat wakes up. Steal five fish to win. Get caught three times and the kitchen closes for the night.
 
 ## Demo
 
-<!-- VIDEO: embed demo video here before publishing.
-     Must show: consent screen, live breathing/pulse numbers moving,
-     calm breathing filling stealth, fast breathing stirring the cat,
-     one wake-up, one stolen fish. -->
+[Watch the 80-second demo on YouTube](https://youtu.be/gosh95se53U)
+
+The first run cost me three strikes and I left without a fish. The camera section uses screenshots captured during that run. You can see the bowl moving when both readings fall below the level limits and the score freezing when tracking drops. The recorded gameplay at the end uses the labeled simulation controls to show the theft animation and the three-strike rule.
+
+## How It Responds to Human Signals
+
+The Node process asks SmartSpectra for `BREATHING_RATE` and `PULSE_RATE`. Its metrics handler decodes the latest `breathing.rate` and `cardio.pulseRate` samples. The browser draws an original pixel scene and synthesizes its sound effects with Web Audio.
+
+At level one, readings at or below 17 breaths per minute and 92 bpm advance the bowl. Each stolen fish lowers the breathing threshold by one, down to 13. Crossing either limit fills the cat's stirring meter. The further you go past it, the faster it fills. These thresholds set the difficulty of the game.
+
+The tricky part was deciding what silence means. A missing measurement could look like a very quiet player. The two readings can arrive separately, so the game pairs them only while both are recent. If the camera loses its subject, scoring pauses. There is no free fish for walking away.
+
+## Code
+
+[Source and setup](https://github.com/dankezo/dont-wake-the-cat). Use Node.js 22.9 or newer, run `npm ci` and `npm start`, then visit `http://127.0.0.1:4173/`. Choose **Try simulation** to play with clearly labeled synthetic signals. For camera play, supply your own `PRESAGE_API_KEY` locally as described in the README. The key stays out of the browser.
 
 ## Consent and Data Handling
 
-- A consent screen explains the camera use before anything starts; live mode
-  only begins after an explicit "I consent" click.
-- No video or frames are stored, uploaded, or displayed anywhere. The SDK
-  processes frames locally on the player's machine; only breathing rate,
-  pulse rate, and a confidence score reach the game page.
-- SDK telemetry is disabled in code (`enableTelemetry: false`).
-- The API key is read from an environment variable, never hardcoded or
-  committed.
-- This is a game, not a medical device. It makes no health, diagnostic, or
-  wellness claims; the signals are gameplay inputs only.
+The camera stays off until the player explicitly agrees. A local SmartSpectra worker uses the default webcam. Only numeric readings and state codes pass to the game page on the same machine. The game never displays, uploads or saves camera frames. Current readings and a per-round range stay in memory. Exiting or reloading clears the round. There is no stored player history to delete.
 
-## Setup
+Stop camera, switching away, closing the tab or ending the game stops the session. SDK session telemetry is disabled with `enableTelemetry: false`. The SDK can contact Presage for authentication and usage. See [Presage's privacy notes](https://smartspectra.presagetech.com/docs/telemetry-and-privacy). There are no analytics or optional AI services during play. Any recorded demo is a separate, deliberate screen capture. The game makes no medical claims.
 
-```bash
-npm install
-npm start                       # simulation mode, no key needed
-PRESAGE_API_KEY=your_key npm start   # live camera mode
-# open http://localhost:4173
-```
+## Prize Categories
 
-Node.js >= 20 for the SDK, >= 18 for simulation only. Free API key from
-physiology.presagetech.com.
+Best Game or Interactive Experience.

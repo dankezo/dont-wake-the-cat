@@ -1,76 +1,35 @@
 # Don't Wake the Cat
 
-A pixel stealth game where **your breathing is the controller**. A black cat is
-asleep next to a fish bowl. Breathe slow and steady and the stealth bar fills
-while the bowl slides toward you. Breathe fast, or let your pulse spike, and
-the cat stirs - ears twitch, tail lashes. Stir it three times and it wakes up.
-Each stolen fish raises the level: the cat sleeps lighter and you must stay
-calm longer.
+Steal five fish before the cat wakes up three times. The bowl tracks stealth and the cat's ears, eyes and tail track risk. Two inputs control the room in live play — breathing rate and pulse from Presage SmartSpectra.
 
-Built for the Presage SmartSpectra SDK Challenge (Round Two), Game/Interactive
-track. Live signals come from `@smartspectra/node-sdk`; a simulation mode runs
-the full game with synthetic signals so anyone can test without a camera or
-API key.
+[Watch the 80-second demo](https://youtu.be/gosh95se53U) · [Challenge entry](DEV-POST.md)
 
-## Run it
+## Run on the computer with the webcam
 
-Requires Node.js >= 20 for the SDK (simulation mode works on Node >= 18).
+Use Node.js 22.9+ (tested with Node 24 on Windows x64). From the project root:
 
-```bash
-npm install
+```sh
+npm ci
+npm test
 npm start
-# open http://localhost:4173
 ```
 
-### Simulation mode (no key, no camera)
+Open http://127.0.0.1:4173/ on the same computer. No web build or account is required for **Try simulation**. **Breathe calm** and **Breathe fast** change synthetic inputs. The tab stays playable if the server stops after loading. A fresh page load needs the local server.
 
-Default. Click **Play in simulation mode**, then use the
-**Breathe calm / Breathe fast** buttons to drive the synthetic breathing and
-pulse signals. This is the mode judges can test anywhere.
+## Optional camera setup
 
-### Live camera mode
+Use your own Presage key from https://physiology.presagetech.com with access to breathing rate and pulse. Put the variable `PRESAGE_API_KEY` in an untracked `.env` file in this directory before starting. Never share it. Alternatively, on Windows run `.\start-live.ps1` in PowerShell after installing dependencies. Its hidden prompt uses process memory if there is no file. Keep this window open and off camera. Do not paste a key into a shell command.
 
-1. Get a free API key at https://physiology.presagetech.com
-2. Start the server with the key in the environment (never hardcode it):
+Choose **Play with camera**, read the notice and opt in. Windows must allow desktop apps to use the webcam. Close video call software and face a light. Wait for both measurements. Breathe comfortably. Use simulation for deliberate extremes. These are game thresholds only.
 
-```bash
-PRESAGE_API_KEY=your_key_here npm start
-```
+## Rules and signals
 
-3. Open the page, read the consent screen, click
-   **I consent - use my camera (live)**. The Node process opens the default
-   camera through the SDK; breathing rate, pulse rate, and confidence are
-   pushed to the page over Server-Sent Events.
+A maximum of 17 breaths/min and 92 bpm advances stealth on level one. The breathing threshold falls by one each level, to 13. Exceeding either threshold raises the stirring meter. Full stealth earns one fish. A full stirring meter costs one strike. Each event resets both meters and allows a short recovery. Five fish win, three strikes end the run.
 
-## How it works
+- `server.mjs` serves five public paths and one exclusive, same-origin camera stream on loopback. The status endpoint exposes two booleans. No raw errors or secrets are returned.
+- `sensor.mjs` uses the native Node SDK in a child process with muted output. `pair.mjs` combines the two streams. Values expire after 4.5 seconds. Framing warnings suspend scoring and clear the pair. The server stops after 45 seconds without a complete pair or 15 minutes total.
+- `public/engine.js` owns the game rules. `public/art.js` draws the scene. `public/app.js` handles animation, Web Audio, tracking and consent.
+- Stop camera, leave the tab or finish to end capture. To clear the final in-memory range, exit the round or reload. No images, audio or signal history are written to disk by the game. The browser receives numbers and state codes only. No runtime AI, analytics or other web service is integrated. SDK authentication and usage may require Presage connectivity. Read [SDK privacy](https://smartspectra.presagetech.com/docs/telemetry-and-privacy).
+- `npm test` checks thresholds, terminal states, split and stale samples, synthetic inputs, HTTP access, cleanup and injected failures. It uses a test double for camera sessions. It cannot certify device readings or a working API key.
 
-```
-camera -> @smartspectra/node-sdk (Node, local)
-       -> breathing.rate / cardio.pulseRate / confidence
-       -> SSE (/api/events)
-       -> canvas game (stealth vs stir)
-```
-
-- `server.mjs` - zero-dependency Node HTTP server. Endpoints:
-  `GET /api/status`, `GET /api/events` (SSE), `POST /api/mode`
-  (`simulation`|`live`), `POST /api/sim-profile` (`calm`|`restless`).
-- `public/index.html` - consent screen + canvas pixel game, no build step.
-- Game rule: breathing at or below the level threshold (17/min at level 1,
-  dropping to 13/min) and pulse at or below 92 bpm fills stealth. Faster
-  breathing or a pulse spike fills the stir meter instead.
-
-## Consent and data handling
-
-- A consent screen explains everything before the camera can start; live mode
-  only starts after an explicit click.
-- No video or frames are stored, uploaded, or displayed. The SDK processes
-  frames locally; only breathing rate, pulse rate, and confidence reach the
-  browser page.
-- SDK telemetry is disabled (`enableTelemetry: false`).
-- The API key is read from the `PRESAGE_API_KEY` environment variable only.
-- This is a game, not a medical device. It makes no health or diagnostic
-  claims, and the numbers are gameplay inputs, not measurements to act on.
-
-## License
-
-MIT
+See [demo script](DEMO-SCRIPT.md) and [unpublished DEV draft](DEV-POST.md).

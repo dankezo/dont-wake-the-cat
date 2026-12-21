@@ -1,39 +1,15 @@
-# Script quay demo - Don't Wake the Cat (cho anh Dũng)
+# Don't Wake the Cat | One take · 80 seconds
 
-Mục tiêu video 60-90 giây, thấy rõ cause-effect: thở đều thì stealth đầy,
-thở gấp thì mèo cựa. Giám khảo phải thấy số breathing/pulse live nhảy.
+**Trước khi bấm quay**. Mở bản live trên máy có webcam, chọn Play with camera và dừng ở màn đồng ý. Đóng ứng dụng đang giữ camera. Để ánh sáng phía trước, thấy mặt và vai. Quay riêng tab game. Trình quay chỉ thu âm tab nếu anh bật chia sẻ âm thanh, không thu mic hay hình webcam. Kịch bản tiếng Anh bên dưới dùng cho phụ đề. Nếu muốn lộ mặt trong demo, dùng điện thoại riêng để tự quay, tránh tranh quyền webcam với SDK. Không quay cửa sổ nhập key.
 
-## Chuẩn bị
+| Thời gian | Hành động của anh | English captions |
+|---|---|---|
+| 00–08 | Để thấy màn xin phép rồi bấm I agree · Start camera. | My hands are off the controls. I’m trying to steal five fish without waking this cat. |
+| 08–20 | Nhìn thẳng, giữ vai trong khung hình. Chờ cả hai chỉ số thật. | I opt in first. SmartSpectra reads my breathing and pulse. Until both arrive, the game waits. |
+| 20–38 | Thở tự nhiên. Để thấy đồng thời số đo, thanh stealth và bể cá. | When both readings stay under the level limits, the bowl slides closer. |
+| 38–48 | Nếu lấy được cá, để hiệu ứng chạy trọn và thấy Level 2. | One fish down. The cat sleeps a little lighter now. |
+| 48–63 | Chỉ khi thấy thoải mái, đổi nhịp nhẹ rồi trở lại bình thường. | If either signal crosses its limit, the cat stirs. Three strikes end the run. |
+| 63–75 | Để cảnh tai, đuôi và thanh cảnh báo phản ứng. | Watch the tail. The closer I get to a strike, the faster it moves. |
+| 75–80 | Bấm Stop camera, giữ 2 giây rồi dừng quay. | Camera off. The game keeps no frames. You can also try the simulation. |
 
-- Chạy server live: `PRESAGE_API_KEY=... npm start`, mở http://localhost:4173
-- Phòng đủ sáng, mặt chính diện camera, cách máy khoảng một cánh tay.
-- Quay màn hình kèm webcam góc nhỏ (OBS hoặc quay điện thoại chĩa màn hình +
-  mặt anh). Khung hình: game chiếm phần lớn, mặt anh ở góc dưới phải.
-- Test trước 1 lượt: số breathing hiện và thay đổi khi anh thở nhanh/chậm.
-
-## Các cảnh
-
-1. **Consent (0:00-0:08)** - Màn hình consent. Anh nói:
-   "This is Don't Wake the Cat. My breathing is the controller.
-   First, consent - no frames are stored, telemetry is off."
-   Bấm "I consent - use my camera (live)".
-2. **Thở đều, trộm cá (0:08-0:35)** - Thở chậm, đều, nhìn camera.
-   Chỉ tay vào HUD breathing/pulse rồi thanh STEALTH đang đầy, bát cá trượt lại gần.
-   Anh nói: "Slow, steady breathing... stealth fills, the fish bowl slides closer."
-   Để stealth đầy, cá bị trộm, lên level 2.
-3. **Thở gấp, mèo cựa (0:35-0:55)** - Thở nhanh, nông, cố ý làm số breathing vọt lên.
-   Tai mèo giật, đuôi quật, thanh CAT STIRRING đầy, mèo tỉnh 1 lần.
-   Anh nói: "Now I breathe fast - ears twitch, the cat stirs. Three times and it wakes up."
-4. **Hồi lại (0:55-1:15)** - Thở chậm lại, stealth đầy tiếp, trộm cá thứ hai.
-   Anh nói: "Calm again. Each fish, the cat sleeps lighter."
-5. **Chốt (1:15-1:25)** - Anh nói:
-   "Live signals from the SmartSpectra SDK, simulation mode for judges,
-   no frames stored. Don't wake the cat."
-   Dừng ở màn hình game, HUD còn nhảy số.
-
-## Mẹo quay mượt
-
-- Thở gấp cảnh 3: thở nhanh bằng miệng 10-15 giây là số vọt rõ nhất.
-- Đừng che mặt, đừng quay đầu đi - signal cần mặt chính diện.
-- Nếu số nhảy chậm, chờ thêm vài giây ở mỗi cảnh, đừng cắt cụt cause-effect.
-- Quay 2-3 take, em edit chọn take mượt nhất, chèn caption tiếng Anh.
+Không ép thở nhanh, không nín thở, dừng nếu khó chịu. Không cần cố tạo ba lần báo động bằng cơ thể. Để kiểm tra luật thua, quay thêm đoạn **Simulation** với Breathe fast và giữ nguyên nhãn. Không dùng đoạn đó làm minh chứng đo thật. Nếu SDK cần thêm thời gian, cứ quay dài. Chỉ dùng câu khớp hình khi dựng, giữ nguyên đoạn chuyển từ số thật sang phản ứng của mèo.
